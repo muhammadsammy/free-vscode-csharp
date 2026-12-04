@@ -736,14 +736,14 @@ export class RoslynLanguageServer {
     private WaitForAttachCompleteAsync(attachRequestId: string): Promise<boolean> {
         return new Promise<boolean>((resolve) => {
             let didTerminateRegistation: IDisposable | null = null;
-            let customEventReg: IDisposable | null = null;
+            let trackerReg: IDisposable | null = null;
             let isComplete = false;
 
             const fire = (result: boolean) => {
                 if (isComplete === false) {
                     isComplete = true;
                     didTerminateRegistation?.dispose();
-                    customEventReg?.dispose();
+                    trackerReg?.dispose();
                     resolve(result);
                 }
             };
@@ -756,19 +756,21 @@ export class RoslynLanguageServer {
                 fire(false);
             });
 
-            customEventReg = vscode.debug.onDidReceiveDebugSessionCustomEvent(
-                (event: vscode.DebugSessionCustomEvent) => {
-                    if (event.session.configuration.attachRequestId !== attachRequestId) {
-                        return;
+            trackerReg = vscode.debug.registerDebugAdapterTrackerFactory('*', {
+                createDebugAdapterTracker: (session: vscode.DebugSession) => {
+                    if (session.configuration.attachRequestId !== attachRequestId) {
+                        return undefined;
                     }
 
-                    if (event.event !== 'attachComplete') {
-                        return;
-                    }
-
-                    fire(true);
-                }
-            );
+                    return {
+                        onDidSendMessage: (msg: any) => {
+                            if (msg.type === 'response' && msg.command === 'configurationDone') {
+                                fire(!!msg.success);
+                            }
+                        },
+                    };
+                },
+            });
         });
     }
 
