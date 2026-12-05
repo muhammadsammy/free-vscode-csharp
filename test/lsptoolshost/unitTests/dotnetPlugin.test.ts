@@ -120,7 +120,7 @@ function fixture() {
 type Fixture = ReturnType<typeof fixture>;
 
 async function install(fixture: Fixture) {
-    return registerDotnetPlugin(fixture.context, fixture.reporter, fixture.channel);
+    return registerDotnetPlugin(fixture.context, fixture.channel);
 }
 
 function deferred<T>() {
@@ -700,9 +700,9 @@ describe('Copilot .NET plugin diagnostic telemetry', () => {
 
 describe('Copilot .NET plugin registration', () => {
     test('test extension hosts never start automatic plugin operations', async () => {
-        const { context, reporter, channel } = fixture();
+        const { context, channel } = fixture();
         context.extensionMode = vscode.ExtensionMode.Test;
-        await expect(registerDotnetPlugin(context, reporter, channel)).resolves.toBeUndefined();
+        await expect(registerDotnetPlugin(context, channel)).resolves.toBeUndefined();
         expect(find).not.toHaveBeenCalled();
         context.subscriptions.forEach((subscription) => subscription.dispose());
     });

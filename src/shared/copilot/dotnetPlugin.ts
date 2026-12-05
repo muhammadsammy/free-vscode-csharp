@@ -6,8 +6,6 @@
 import * as vscode from 'vscode';
 import { lt, parse as parseVersion } from 'semver';
 import { commonOptions } from '../options';
-import { ITelemetryReporter } from '../telemetryReporter';
-import { TelemetryEventNames } from '../telemetryEventNames';
 import {
     CopilotCli,
     CopilotCliSource,
@@ -27,24 +25,18 @@ const documentationUrl = 'https://github.com/dotnet/vscode-csharp/blob/main/docs
 const operationTimeoutMs = 120_000;
 // Marketplace JSON output was introduced in https://github.com/github/copilot-cli/releases/tag/v1.0.84-4.
 const minimumCliVersion = '1.0.84-4';
-const processOperations = new Set<Operation>([
-    'pluginList',
-    'version',
-    'marketplaceList',
-    'marketplaceAdd',
-    'pluginInstall',
-]);
-const allowedProcessCodes = new Set([
-    'ENOENT',
-    'EACCES',
-    'EPERM',
-    'ENOEXEC',
-    'EAGAIN',
-    'ENOMEM',
-    'EMFILE',
-    'ENFILE',
-    'ERR_CHILD_PROCESS_STDIO_MAXBUFFER',
-]);
+
+// const allowedProcessCodes = new Set([
+//     'ENOENT',
+//     'EACCES',
+//     'EPERM',
+//     'ENOEXEC',
+//     'EAGAIN',
+//     'ENOMEM',
+//     'EMFILE',
+//     'ENFILE',
+//     'ERR_CHILD_PROCESS_STDIO_MAXBUFFER',
+// ]);
 
 type CachedOutcome = 'alreadyInstalled' | 'alreadyInstalledDisabled' | 'conflictingPlugin' | 'conflictingMarketplace';
 type DisabledOutcome = 'autoInstallDisabled' | 'aiDisabled' | 'untrustedWorkspace';
@@ -79,16 +71,14 @@ type DotnetPluginHost = {
         globalState: vscode.Memento;
         extension: Pick<vscode.Extension<unknown>, 'packageJSON'>;
     };
-    reporter: ITelemetryReporter;
     channel: Pick<vscode.LogOutputChannel, 'error' | 'info' | 'trace'>;
 };
 
 export async function registerDotnetPlugin(
     context: DotnetPluginHost['context'] & Pick<vscode.ExtensionContext, 'subscriptions' | 'extensionMode'>,
-    reporter: ITelemetryReporter,
     channel: DotnetPluginHost['channel']
 ): Promise<Outcome | undefined> {
-    const host: DotnetPluginHost = { context, reporter, channel };
+    const host: DotnetPluginHost = { context, channel };
     const cancellation = new vscode.CancellationTokenSource();
     let deactivated = false;
     context.subscriptions.push({
@@ -293,39 +283,11 @@ function getDisabledOutcome(): DisabledOutcome | undefined {
 
 function report(host: DotnetPluginHost, outcome: Outcome, source: Source, cached: boolean): void {
     host.channel.trace(`Copilot .NET plugin result: ${outcome} (source: ${source}, cached: ${cached})`);
-    host.reporter.sendTelemetryEvent(TelemetryEventNames.CopilotDotnetPlugin, {
-        outcome,
-        source,
-        cached: String(cached),
-    });
 }
 
 function reportError(host: DotnetPluginHost, operation: Operation, cliSource: Source, error: unknown): void {
     const stage = operationStages[operation];
     host.channel.error(`Copilot .NET plugin ${stage} failed`, error);
-    const processProperties = processOperations.has(operation) ? processErrorProperties(error) : {};
-    host.reporter.sendTelemetryErrorEvent(TelemetryEventNames.CopilotDotnetPluginError, {
-        stage,
-        operation,
-        cliSource,
-        outcome: 'installFailed',
-        'error.name': telemetryErrorName(error),
-        ...processProperties,
-    });
-}
-
-function processErrorProperties(error: unknown): { processCode?: string; exitCode?: string } {
-    const code = error instanceof Error && 'code' in error ? error.code : undefined;
-    if (code === undefined || code === null) {
-        return {};
-    }
-
-    if (typeof code === 'number' && Number.isSafeInteger(code)) {
-        return { exitCode: String(code) };
-    }
-
-    // Only fixed Node/OS identifiers may leave the machine; never inspect messages, output, or causes.
-    return { processCode: typeof code === 'string' && allowedProcessCodes.has(code) ? code : 'other' };
 }
 
 async function showInstalled(): Promise<void> {
@@ -355,9 +317,4 @@ function isDotnetPlugin(plugin: CopilotPlugin): boolean {
 
 function isConflictingPlugin(plugin: CopilotPlugin): boolean {
     return plugin.name === 'dotnet' || plugin.name.startsWith('dotnet@');
-}
-
-function telemetryErrorName(error: unknown): string {
-    const allowedNames = ['Error', 'AbortError', 'TimeoutError', 'TypeError', 'RangeError', 'SyntaxError'];
-    return error instanceof Error && allowedNames.includes(error.name) ? error.name : 'Error';
 }

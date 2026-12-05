@@ -58,7 +58,7 @@ export async function activate(
         return null;
     }
 
-    void registerDotnetPlugin(context, reporter, csharpChannel);
+    void registerDotnetPlugin(context, csharpChannel);
 
     await checkDotNetRuntimeExtensionVersion(context);
 
