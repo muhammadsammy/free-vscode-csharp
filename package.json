@@ -58,7 +58,7 @@
   ],
   "defaults": {
     "roslyn": "5.14.0-1.26561.8",
-    "omniSharp": "1.39.14",
+    "omniSharp": "2.0.0",
     "razorOmnisharp": "7.0.0-preview.23363.1",
     "xamlTools": "18.10.12014.341",
     "testDiscovery": "11.0.59-g6f54c5"
