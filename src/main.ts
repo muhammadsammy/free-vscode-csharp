@@ -25,6 +25,8 @@ import { checkDotNetRuntimeExtensionVersion } from './checkDotNetRuntimeExtensio
 import { checkIsSupportedPlatform } from './checkSupportedPlatform';
 import { activateRoslyn } from './activateRoslyn';
 import { LimitedActivationStatus } from './shared/limitedActivationStatus';
+import { registerDotnetPlugin } from './shared/copilot/dotnetPlugin';
+import { checkCSharpDevKitVersion } from './checkCSharpDevKitVersion';
 
 export async function activate(
     context: vscode.ExtensionContext
@@ -56,6 +58,8 @@ export async function activate(
         return null;
     }
 
+    void registerDotnetPlugin(context, reporter, csharpChannel);
+
     await checkDotNetRuntimeExtensionVersion(context);
 
     await MigrateOptions(vscode);
@@ -64,6 +68,7 @@ export async function activate(
     const requiredPackageIds: string[] = ['Debugger', 'Razor'];
 
     const csharpDevkitExtension = getCSharpDevKit();
+    await checkCSharpDevKitVersion(csharpDevkitExtension);
     const useOmnisharpServer = !csharpDevkitExtension && commonOptions.useOmnisharpServer;
     if (useOmnisharpServer) {
         requiredPackageIds.push('OmniSharp');

@@ -1,7 +1,7 @@
 {
   "name": "csharp",
   "publisher": "muhammad-sammy",
-  "version": "2.160.4",
+  "version": "11.10.7",
   "description": "Free/Libre C# support for vscode-compatible editors.",
   "displayName": "C#",
   "author": "Muhammad Sammy",
@@ -57,12 +57,11 @@
     "workspace"
   ],
   "defaults": {
-    "roslyn": "5.12.0-1.26452.1",
-    "omniSharp": "2.0.0",
-    "razor": "10.0.0-preview.26262.2",
+    "roslyn": "5.14.0-1.26561.8",
+    "omniSharp": "1.39.14",
     "razorOmnisharp": "7.0.0-preview.23363.1",
     "xamlTools": "18.10.12014.341",
-    "testDiscovery": "9.9.434-g84ca4d"
+    "testDiscovery": "11.0.59-g6f54c5"
   },
   "main": "./dist/extension",
   "l10n": "./l10n",
@@ -103,7 +102,6 @@
     "prepare": "npm run installDependencies",
     "profiling": "npm run package && npx ts-node tasks/profiling/profiling.ts",
     "publishLocalizationContent": "npx ts-node tasks/localization/publishLocalizationContent.ts",
-    "publishRoslynCopilot": "npx ts-node tasks/components/publishRoslynCopilot.ts",
     "signJs": "npx ts-node tasks/signing/signJs.ts",
     "signVsix": "npx ts-node tasks/signing/signVsix.ts",
     "test": "npm run test:unit && npm run test:artifacts",
@@ -171,7 +169,7 @@
     "eslint-plugin-unicorn": "^72.0.0",
     "globals": "^17.8.0",
     "jest": "^29.6.2",
-    "jest-junit": "^16.0.0",
+    "jest-junit": "^17.0.0",
     "mock-http-server": "1.4.2",
     "nerdbank-gitversioning": "^3.6.79-alpha",
     "prettier": "3.9.6",
@@ -181,6 +179,17 @@
     "typescript-eslint": "^8.65.0",
     "vscode-oniguruma": "^1.6.1",
     "vscode-textmate": "^6.0.0"
+  },
+  "overrides": {
+    "@microsoft/servicehub-framework": {
+      "uuid": "11.1.1"
+    },
+    "@vscode/vsce": {
+      "@azure/identity": "4.13.0",
+      "@azure/msal-node": {
+        "uuid": "11.1.1"
+      }
+    }
   },
   "runtimeDependencies": [
     {
@@ -346,7 +355,7 @@
     {
       "id": "RoslynCopilot",
       "description": "Language server for Roslyn Copilot integration",
-      "url": "https://roslyn.blob.core.windows.net/releases/Microsoft.VisualStudio.Copilot.Roslyn.LanguageServer-18.3.72-alpha.zip",
+      "url": "https://download.visualstudio.microsoft.com/download/pr/03c6f8ad-7ff9-45ee-a2b3-ede2fc612d9a/Microsoft.VisualStudio.Copilot.Roslyn.LanguageServer-18.13.498.zip",
       "installPath": ".roslynCopilot",
       "platforms": [
         "neutral"
@@ -355,7 +364,7 @@
         "neutral"
       ],
       "installTestPath": "./.roslynCopilot/Microsoft.VisualStudio.Copilot.Roslyn.LanguageServer.dll",
-      "integrity": "8F2F8B686D7E2FFD8E7C9AD980C5DE8FD1F0A6CFB5B6B1E13024EF6501E63D8E"
+      "integrity": "8F7E6CAAAB35148A405993B76A785922679929BBD69BA411C30797B07B5F179D"
     },
     {
       "id": "Debugger",
@@ -571,6 +580,12 @@
         "id": "ms-dotnettools.csharp.project",
         "order": 0,
         "properties": {
+          "dotnet.copilotDotnetPlugin.enableAutoInstall": {
+            "type": "boolean",
+            "default": true,
+            "description": "%configuration.dotnet.copilotDotnetPlugin.enableAutoInstall%",
+            "scope": "machine"
+          },
           "dotnet.defaultSolution": {
             "type": "string",
             "description": "%configuration.dotnet.defaultSolution.description%",
@@ -630,6 +645,11 @@
             "type": "boolean",
             "default": true,
             "description": "%configuration.dotnet.codeLens.enableTestsCodeLens%"
+          },
+          "dotnet.testing.useSemanticTestDiscovery": {
+            "type": "boolean",
+            "default": false,
+            "description": "%configuration.dotnet.testing.useSemanticTestDiscovery%"
           },
           "dotnet.completion.showCompletionItemsFromUnimportedNamespaces": {
             "type": "boolean",
@@ -1403,6 +1423,11 @@
             "default": true,
             "description": "%configuration.dotnet.projects.enableAutomaticRestore%"
           },
+          "dotnet.projects.loadOnDemand": {
+            "type": "boolean",
+            "default": false,
+            "description": "%configuration.dotnet.projects.loadOnDemand%"
+          },
           "dotnet.projects.enableFileBasedPrograms": {
             "type": "boolean",
             "default": true,
@@ -1446,6 +1471,12 @@
               "indentByTwo"
             ],
             "description": "%configuration.razor.razor.format.attributeIndentStyle%"
+          },
+          "razor.format.ignoreIndentationInScriptOrStyleBlocksWithComplexRazor": {
+            "type": "boolean",
+            "scope": "window",
+            "default": true,
+            "description": "%configuration.razor.razor.format.ignoreIndentationInScriptOrStyleBlocksWithComplexRazor%"
           },
           "razor.completion.commitElementsWithSpace": {
             "type": "boolean",
@@ -4476,7 +4507,7 @@
               },
               "projectPath": {
                 "type": "string",
-                "description": "The path to the Blazor WebAssembly .csproj file. Used to determine target framework and managed WebAssembly debugging support."
+                "description": "The Blazor WebAssembly .csproj path used to determine the target framework and resolve the managed debugger program and assets."
               },
               "url": {
                 "type": "string",
@@ -4626,7 +4657,7 @@
             "properties": {
               "projectPath": {
                 "type": "string",
-                "description": "The path to the Blazor WebAssembly .csproj file. Used to determine target framework and managed WebAssembly debugging support."
+                "description": "The Blazor WebAssembly .csproj path used to determine the target framework and resolve the managed debugger program and assets."
               },
               "url": {
                 "type": "string",
